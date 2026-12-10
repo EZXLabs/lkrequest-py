@@ -53,6 +53,8 @@ def client_hellos(monkeypatch) -> list:
     [
         ("chrome_158", TlsProfile.chrome_158_quic),
         ("chrome_158_quic", TlsProfile.chrome_158_quic),
+        ("chrome_159", TlsProfile.chrome_159_quic),
+        ("chrome_159_quic", TlsProfile.chrome_159_quic),
         # What Client.chrome_147() sends over QUIC.
         ("chrome_147", TlsProfile.chrome_146_quic),
         # Presets without a QUIC ClientHello of their own send their TLS one.

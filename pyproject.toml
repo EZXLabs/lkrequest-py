@@ -4,8 +4,8 @@ build-backend = "maturin"
 
 [project]
 name = "lkrequest"
-version = "0.3.0"
-description = "Python HTTP client with TLS/HTTP2/TCP fingerprint control, powered by Rust"
+version = "0.3.1"
+description = "Python HTTP client with TLS/HTTP2/HTTP3/TCP fingerprint control, powered by Rust"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "Apache-2.0"
@@ -38,7 +38,8 @@ Issues = "https://github.com/EZXLabs/lkrequest-py/issues"
 [project.optional-dependencies]
 # Test suite deps. The local server fixture (tests/conftest.py) runs httpbin
 # under hypercorn over TLS with H1/H2/H3 (aioquic), so tests do not depend on
-# the public httpbin.org. Install with: pip install -e .[test]
+# the public httpbin.org; dpkt is what lkrequest.pcap reads captures with.
+# Install with: pip install -e .[test]
 test = [
     "pytest",
     "pytest-asyncio",
@@ -47,9 +48,23 @@ test = [
     "hypercorn",
     "aioquic",
     "cryptography",
+    "dpkt",
 ]
 lint = [
     "ruff==0.15.21",
+]
+
+[dependency-groups]
+# Documentation site (docs-site/), built with `just docs`. Sphinx reads the
+# type stubs without importing the package, so the group installs on its own,
+# with no Rust build: pip install --group docs (pip 25.1+), or
+# uv pip install --group docs
+docs = [
+    "sphinx>=9.1",
+    "sphinx-autoapi>=3.9",
+    "furo>=2025.12.19",
+    "myst-parser>=5.2",
+    "sphinx-copybutton>=0.5.2",
 ]
 
 [tool.maturin]

@@ -1,6 +1,6 @@
 """Tests for features added while tracking the lkrequest core update:
 
-new browser presets (chrome_145 through chrome_158, firefox_156), request
+new browser presets (chrome_145 through chrome_159, firefox_156), request
 priority, protocol
 policy / HTTP intent, session resumption, per-request preferred HTTP version /
 idempotency, and the QUIC/H3 surface.
@@ -31,6 +31,7 @@ NEW_CHROME_PRESETS = [
     "chrome_156",
     "chrome_157",
     "chrome_158",
+    "chrome_159",
 ]
 
 
@@ -106,6 +107,7 @@ class TestNewPresets:
             "chrome_156",
             "chrome_157",
             "chrome_158",
+            "chrome_159",
         }
 
     def test_chrome_152_carries_trust_anchor_ids(self):
@@ -299,6 +301,22 @@ class TestNewPresets:
             == lkrequest.H2Profile.chrome_157().to_json()
         )
 
+    def test_chrome_159_is_chrome_158_under_a_new_name(self):
+        # The Chrome 159.0.8154.59 capture matched Chrome 158 over TCP TLS, QUIC
+        # TLS and H2, the sorted trust-anchor IDs included.
+        for prev, cur in (
+            ("chrome_158", "chrome_159"),
+            ("chrome_158_quic", "chrome_159_quic"),
+        ):
+            old = json.loads(getattr(lkrequest.TlsProfile, prev)().to_json())
+            new = json.loads(getattr(lkrequest.TlsProfile, cur)().to_json())
+            assert new.pop("name") == old.pop("name").replace("158", "159")
+            assert new == old
+        assert (
+            lkrequest.H2Profile.chrome_159().to_json()
+            == lkrequest.H2Profile.chrome_158().to_json()
+        )
+
     @pytest.mark.parametrize(
         "hpack, expected",
         [
@@ -422,6 +440,7 @@ class TestNewPresets:
             "chrome_156",
             "chrome_157",
             "chrome_158",
+            "chrome_159",
         ):
             tcp = json.loads(getattr(lkrequest.TlsProfile, name)().to_json())
             quic = json.loads(getattr(lkrequest.TlsProfile, f"{name}_quic")().to_json())
@@ -483,6 +502,7 @@ class TestNewPresets:
             "chrome_156",
             "chrome_157",
             "chrome_158",
+            "chrome_159",
             "firefox_133",
             "firefox_147",
             "firefox_156",
@@ -674,6 +694,7 @@ class TestQuicSurface:
             "chrome_156",
             "chrome_157",
             "chrome_158",
+            "chrome_159",
         ):
             qp = getattr(lkrequest.QuicProfile, name)()
             assert qp.connection_id_length >= 0
@@ -740,6 +761,8 @@ class TestQuicSurface:
         assert profiles["chrome_157"] == profiles["chrome_156"]
         # And Chrome 158 Chrome 157's.
         assert profiles["chrome_158"] == profiles["chrome_157"]
+        # And Chrome 159 Chrome 158's.
+        assert profiles["chrome_159"] == profiles["chrome_158"]
 
     def test_chrome_152_quic_drops_google_initial_rtt(self):
         # Unlike Chrome 151 (identical to 150), Chrome 152 is the first preset
@@ -783,6 +806,7 @@ class TestQuicSurface:
             "chrome_156",
             "chrome_157",
             "chrome_158",
+            "chrome_159",
         )
         for name in captured + ("chrome",):
             p = json.loads(getattr(lkrequest.QuicProfile, name)().to_json())

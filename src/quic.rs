@@ -127,6 +127,16 @@ impl PyQuicProfile {
             inner: lkrequest::lkh3::chrome_158_quic(),
         }
     }
+    /// Chrome 159 QUIC / HTTP/3 profile: identical to Chrome 158. The capture
+    /// confirmed its transport values, H3 SETTINGS and navigation/favicon
+    /// priority; timing, loss and resumption behaviour carry over from Chrome
+    /// 157 unobserved.
+    #[staticmethod]
+    fn chrome_159() -> Self {
+        PyQuicProfile {
+            inner: lkrequest::lkh3::chrome_159_quic(),
+        }
+    }
 
     /// Load a profile from a JSON string.
     #[staticmethod]

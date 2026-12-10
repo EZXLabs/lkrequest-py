@@ -1,13 +1,13 @@
 # lkrequest
 
-A Python HTTP client with TLS/HTTP2/TCP fingerprint control. Powered by Rust for high performance.
+A Python HTTP client with TLS/HTTP2/HTTP3/TCP fingerprint control. Powered by Rust for high performance.
 
 [English](https://github.com/EZXLabs/lkrequest-py/blob/main/README.md) | [简体中文](https://github.com/EZXLabs/lkrequest-py/blob/main/README-zh.md)
 
 ## Features
 
-- **Browser fingerprint emulation** — TLS/HTTP2/TCP fingerprint presets for Chrome, Firefox, and Safari
-- **Custom fingerprints** — Fully programmable `TlsProfile` / `H2Profile` / `TcpFingerprint`, with JSON serialization
+- **Browser fingerprint emulation** — TLS/HTTP2/HTTP3/TCP fingerprint presets for Chrome, Firefox, and Safari
+- **Custom fingerprints** — Fully programmable `TlsProfile` / `H2Profile` / `TcpFingerprint`, with JSON serialization. HTTP3 fingerprint configuration is available with `quic-h3`
 - **Fingerprint randomization** — `Client(randomize=Randomize.extension_order())` permutes TLS extension order per connection (drifts JA3, keeps JA4 stable, still a real browser); `client.randomize_fingerprint()` generates a unique variant to reduce correlation risk
 - **Client pool** — `ClientPool` automatically rotates across multiple fingerprints
 - **Async & sync APIs** — Both `asyncio` async and traditional synchronous calls
@@ -37,7 +37,7 @@ A Python HTTP client with TLS/HTTP2/TCP fingerprint control. Powered by Rust for
 - **TLS close_notify** — `Client(require_close_notify=True)` rejects a response whose body was truncated without a TLS close_notify alert
 - **HTTP/1.1 header casing** — `Client(http1_title_case_headers=False)` sends lowercase HTTP/1.1 header names (`content-type`) except for `Host`, which keeps its capital `H`. The default is Title-Case (`Content-Type`). Generated headers, requests, streamed requests, preconnected connections and WebSocket handshakes follow the same rule. HTTP/2 and HTTP/3 always send lowercase names
 - **Request-level protocol override** — `preferred_http_version` / `idempotency` (0-RTT replay-safety declaration)
-- **QUIC / HTTP3** — Optional feature (`maturin develop --features quic-h3`): `session(http3_only=True / http3_with_fallback=True / broken_quic_policy=BrokenQuicPolicy.Resilient)`, or cooldowns of your own for an origin whose QUIC connection failed with `broken_quic_policy=BrokenQuicConfig(initial_cooldown=2.0, max_cooldown=30.0)`; `Client(quic_fingerprint=..., quic_profile="chrome_150", disable_http3=True)`; dedicated Chrome 146/150/151/152/153/154/155/156/157/158 `QuicProfile` presets (available only when the feature is enabled). The QUIC-specific ClientHello is a separate TLS profile — pass `quic_fingerprint="chrome_158"` (the one `Client.chrome_158()` sends over QUIC, `TlsProfile.chrome_158_quic()`) or a `TlsProfile` when building a client manually, otherwise HTTP/3 reuses the main TLS profile
+- **QUIC / HTTP3** — Optional feature (`maturin develop --features quic-h3`): `session(http3_only=True / http3_with_fallback=True / broken_quic_policy=BrokenQuicPolicy.Resilient)`, or cooldowns of your own for an origin whose QUIC connection failed with `broken_quic_policy=BrokenQuicConfig(initial_cooldown=2.0, max_cooldown=30.0)`; `Client(quic_fingerprint=..., quic_profile="chrome_150", disable_http3=True)`; dedicated Chrome 146/150/151/152/153/154/155/156/157/158/159 `QuicProfile` presets (available only when the feature is enabled). The QUIC-specific ClientHello is a separate TLS profile — pass `quic_fingerprint="chrome_158"` (the one `Client.chrome_158()` sends over QUIC, `TlsProfile.chrome_158_quic()`) or a `TlsProfile` when building a client manually, otherwise HTTP/3 reuses the main TLS profile
 - **HTTP/3 retries** — `session(h3_retry_mode=H3RetryMode.Chrome155ProtocolErrors)` retries selected HTTP/3 protocol errors up to twice, before response headers arrive, as Chrome 155 does. It replays buffered requests, **POST included**, so a request the server already processed can be processed again; send `idempotency=Idempotency.NotIdempotent` to opt a request out. Off by default (`H3RetryMode.Safe`); anything but `Safe` needs the `quic-h3` feature
 - **Attempt limits** — `AttemptLimits(extra_http_attempts=..., connect_attempts=...)` caps the retries and recoveries of one request and the connections it starts, at client, session or request scope; `Response.attempt_summary` says what each request did
 - **MASQUE proxies (experimental)** — Optional feature (`maturin develop --features masque`, implies `quic-h3`): `session(proxy="masque://proxy:443", http3_only=True)` carries the QUIC connection to the target over an RFC 9298 CONNECT-UDP tunnel; `Client(masque=MasqueConfig(...))` configures trust for the hop to the proxy, independently of `verify`; `HealthCheckConfig(tunnel_probe=True, masque=...)` probes MASQUE proxies in a pool with a real tunnel
@@ -80,6 +80,8 @@ git clone https://github.com/EZXLabs/lkrequest-py
 cd lkrequest-py
 uv sync --extra test --extra lint
 ```
+
+<!-- docs:guide-start -->
 
 ## Quick Start
 
@@ -607,7 +609,7 @@ print(len(pool))  # 4
 
 ### Custom fingerprints
 
-Fully programmable TLS, HTTP/2, and TCP fingerprint configuration.
+Fully programmable TLS, HTTP/2, and TCP fingerprint configuration, with HTTP/3 fingerprint control available through the `quic-h3` feature.
 
 ```python
 # Custom TLS Profile
@@ -680,6 +682,32 @@ client = lkrequest.Client(tls_profile="chrome_146",
 #   client = lkrequest.Client(tls_profile="chrome_146",
 #                             randomize=Randomize.recombine_layers(Layers.TLS | Layers.H2))
 ```
+
+### Profiles from a captured ClientHello
+
+`TlsProfile.extract()` builds an editable profile from one ClientHello captured off the wire: the bare handshake message, or the complete TLS records it was sent in, one or several. A truncated ClientHello, or bytes after one, raises `ValueError`, so cut its records out of a TCP payload first.
+
+```python
+extraction = lkrequest.TlsProfile.extract(client_hello, name="captured")
+for note in extraction.requires_review:    # what one capture cannot establish
+    print(note["field"], "-", note["reason"])
+extraction.observed["cipher_suites"]       # the fields as sent, GREASE included
+client = lkrequest.Client(tls_profile=extraction.profile)
+```
+
+The profile sends the captured extensions in their captured order on every connection, with the generic ClientHello style: one ClientHello does not show whether a browser shuffles its extensions, how its padding varies or whether its ECH is GREASE, and `requires_review` names each field that rests on such a guess. `TlsProfile.from_client_hello()` builds the same profile without the notes, keeping the Trust Anchor IDs extension as bytes where `extract()` lists the IDs. `lkrequest.pcap.profiles_from_pcap(path)` (needs `dpkt`) builds one for each ClientHello in a capture of Ethernet frames over IPv4, following one that TCP split across segments.
+
+`TlsMirror` sends a captured ClientHello again exactly as it was, only the public keys of its key shares generated afresh, on new TCP connections to the host it was captured for:
+
+```python
+mirror = lkrequest.TlsMirror(client_hello, "example.com", scope="initial_records",
+                             confirmed_ech_grease=True, client_hello_style="chromium_boringssl")
+mirror.report["allowed_changes"]           # the key-share byte ranges a handshake replaces
+client = lkrequest.Client(tls_profile=mirror.profile)
+mirror.verify_outbound(sent_bytes)         # check bytes seen on the wire against the capture
+```
+
+Every connection sends the captured ClientRandom and session ID, so a server can tell that they come from one template. `scope="initial_records"` also keeps the record headers and fragmentation. A capture with ECH needs `confirmed_ech_grease=True`, given only when you know its ECH is GREASE; one offering a pre-shared key or early data, or delegated credentials as the Firefox presets do, raises `ValueError`. A client given the profile with `trust_anchor_*` options raises `ValueError`, and a request that would change the ClientHello fails rather than rewrite it: one to another host, over an `http1_only` session, or with `randomize=` or session resumption. HTTP/3 is not covered.
 
 ### Fingerprint consistency validation
 
@@ -895,7 +923,7 @@ client = lkrequest.Client(ech_config=ech_bytes)              # ECH support
 
 ### Trust Anchor Identifiers
 
-Chrome 152 and later tell the server which roots they accept, as IDs in the `trust_anchors` ClientHello extension (`0xca34`, draft-ietf-tls-trust-anchor-ids), so that it can pick a certificate chain ending in one of them. `Client.chrome_155()` to `Client.chrome_158()`, and so the default fingerprint, send their 28 IDs in one fixed, sorted order, as those Chrome versions do; the Chrome 152 to 154 presets shuffle them on every handshake. Three client options change what is sent and what happens next:
+Chrome 152 and later tell the server which roots they accept, as IDs in the `trust_anchors` ClientHello extension (`0xca34`, draft-ietf-tls-trust-anchor-ids), so that it can pick a certificate chain ending in one of them. `Client.chrome_155()` to `Client.chrome_159()`, and so the default fingerprint, send their 28 IDs in one fixed, sorted order, as those Chrome versions do; the Chrome 152 to 154 presets shuffle them on every handshake. Three client options change what is sent and what happens next:
 
 ```python
 root = open("private-root.der", "rb").read()
@@ -913,7 +941,7 @@ client = lkrequest.Client(
 - `trust_anchor_recovery`: with `"once"`, when a server lists the IDs it can serve and then its certificate chain fails to verify, or it ends the handshake, the client opens one more connection asking for the first of those IDs it trusts. That happens at most once per request, sends no HTTP bytes on the rejected connection and turns 0-RTT off; it needs `verify` on and cannot be combined with `proxy_fallback_direct=True`. `"disabled"` is the default.
 - `trust_anchor_bindings`: `{id: anchor_identity}` for roots of your own, the ID in hex as your CA assigned it, bound to `lkrequest.trust_anchor_identity(root_der)`. The root still has to be loaded with `ca_cert*`.
 
-The IDs never change which certificates are trusted. Only the profiles that have the extension (Chrome 152–158) accept `"trusted"` or `"once"`, and TLS synthesis (`Randomize.recombine()` / `Randomize.full()`) refuses them; a setting upstream rejects raises `ValueError`. `diagnostics["trust_anchor"]` shows what a new connection requested, what the server offered, which root verified it and, after a recovery, the first attempt.
+The IDs never change which certificates are trusted. Only the profiles that have the extension (Chrome 152–159) accept `"trusted"` or `"once"`, and TLS synthesis (`Randomize.recombine()` / `Randomize.full()`) refuses them; a setting upstream rejects raises `ValueError`. `diagnostics["trust_anchor"]` shows what a new connection requested, what the server offered, which root verified it and, after a recovery, the first attempt.
 
 ### DNS
 
@@ -1095,6 +1123,7 @@ An attribute that does not apply is `None` (`False` for the two flags), on an er
 | `Client.chrome_156()` | Chrome 156 | Chrome 156 | Chrome |
 | `Client.chrome_157()` | Chrome 157 | Chrome 157 | Chrome |
 | `Client.chrome_158()` | Chrome 158 | Chrome 158 | Chrome |
+| `Client.chrome_159()` | Chrome 159 | Chrome 159 | Chrome |
 | `Client.firefox_133()` | Firefox 133 | Firefox 133 | Firefox |
 | `Client.firefox_147()` | Firefox 147 | Firefox 147 | Firefox |
 | `Client.firefox_156()` | Firefox 156 | Firefox 156 | Firefox |
@@ -1122,6 +1151,8 @@ client = lkrequest.Client.from_preset_file("my_preset.json", tcp_fingerprint="ch
 ```
 
 A bundle the library refuses raises `ValueError` naming the reason and the JSON pointer of the value at fault, such as `UnknownField at /runtime/surprise`.
+
+<!-- docs:guide-end -->
 
 ## API Reference
 
@@ -1239,6 +1270,8 @@ All HTTP methods (get/post/put/delete/head/patch/options) support:
 | Class | Description |
 |----|------|
 | `TlsProfile` | TLS fingerprint config; presets / custom / JSON serialization |
+| `TlsProfileExtraction` | What `TlsProfile.extract()` makes of a captured ClientHello: an editable profile, the fields as sent, notes on what to review |
+| `TlsMirror` | A captured ClientHello sent again byte for byte, fresh key shares aside; `verify_outbound()` checks what went out |
 | `H2Profile` | HTTP/2 fingerprint config (SETTINGS, window update, pseudo-header order, priority, `initial_stream_id`) |
 | `TcpFingerprint` | TCP fingerprint config; supports JA4T format |
 | `ExtType` | TLS extension type constants |

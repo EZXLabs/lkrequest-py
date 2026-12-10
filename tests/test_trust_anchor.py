@@ -119,9 +119,9 @@ def der_of(pem: bytes) -> bytes:
 
 
 @pytest.mark.parametrize(
-    "preset", ["chrome_155", "chrome_156", "chrome_157", "chrome_158"]
+    "preset", ["chrome_155", "chrome_156", "chrome_157", "chrome_158", "chrome_159"]
 )
-def test_chrome_155_to_158_send_their_ids_in_one_fixed_sorted_order(catcher, preset):
+def test_chrome_155_to_159_send_their_ids_in_one_fixed_sorted_order(catcher, preset):
     # Chromium sorts them before encoding them. The extensions around them are
     # still permuted on every handshake, independently of the IDs.
     listed = profile_ids(preset)

@@ -194,13 +194,14 @@ pub fn resolve_tls_profile(name: &str) -> PyResult<lktls::profile::TlsProfile> {
         "chrome_156" => Ok(lktls::profile::presets::chrome_156()),
         "chrome_157" => Ok(lktls::profile::presets::chrome_157()),
         "chrome_158" => Ok(lktls::profile::presets::chrome_158()),
+        "chrome_159" => Ok(lktls::profile::presets::chrome_159()),
         "firefox_133" => Ok(lktls::profile::presets::firefox_133()),
         "firefox_147" => Ok(lktls::profile::presets::firefox_147()),
         "firefox_156" => Ok(lktls::profile::presets::firefox_156()),
         "safari_18" => Ok(lktls::profile::presets::safari_18()),
         "safari_26" => Ok(lktls::profile::presets::safari_26()),
         _ => Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "Unknown TLS profile: '{}'. Available: chrome_131, chrome_144, chrome_145, chrome_146, chrome_147, chrome_148, chrome_149, chrome_150, chrome_151, chrome_152, chrome_153, chrome_154, chrome_155, chrome_156, chrome_157, chrome_158, firefox_133, firefox_147, firefox_156, safari_18, safari_26",
+            "Unknown TLS profile: '{}'. Available: chrome_131, chrome_144, chrome_145, chrome_146, chrome_147, chrome_148, chrome_149, chrome_150, chrome_151, chrome_152, chrome_153, chrome_154, chrome_155, chrome_156, chrome_157, chrome_158, chrome_159, firefox_133, firefox_147, firefox_156, safari_18, safari_26",
             name
         ))),
     }
@@ -224,6 +225,7 @@ const QUIC_TLS_PRESETS: &[QuicTlsPreset] = &[
     ("chrome_156_quic", lktls::profile::presets::chrome_156_quic),
     ("chrome_157_quic", lktls::profile::presets::chrome_157_quic),
     ("chrome_158_quic", lktls::profile::presets::chrome_158_quic),
+    ("chrome_159_quic", lktls::profile::presets::chrome_159_quic),
 ];
 
 /// A `quic_fingerprint=` name: a browser preset stands for the ClientHello it
@@ -263,13 +265,14 @@ pub fn resolve_h2_profile(name: &str) -> PyResult<lkh2::profile::H2Profile> {
         "chrome_156" => Ok(lkh2::profile::chrome_156_h2()),
         "chrome_157" => Ok(lkh2::profile::chrome_157_h2()),
         "chrome_158" => Ok(lkh2::profile::chrome_158_h2()),
+        "chrome_159" => Ok(lkh2::profile::chrome_159_h2()),
         "firefox_133" => Ok(lkh2::profile::firefox_133_h2()),
         "firefox_147" => Ok(lkh2::profile::firefox_147_h2()),
         "firefox_156" => Ok(lkh2::profile::firefox_156_h2()),
         "safari_18" => Ok(lkh2::profile::safari_18_h2()),
         "safari_26" => Ok(lkh2::profile::safari_26_h2()),
         _ => Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "Unknown H2 profile: '{}'. Available: chrome_131, chrome_144, chrome_145, chrome_146, chrome_147, chrome_148, chrome_149, chrome_150, chrome_151, chrome_152, chrome_153, chrome_154, chrome_155, chrome_156, chrome_157, chrome_158, firefox_133, firefox_147, firefox_156, safari_18, safari_26",
+            "Unknown H2 profile: '{}'. Available: chrome_131, chrome_144, chrome_145, chrome_146, chrome_147, chrome_148, chrome_149, chrome_150, chrome_151, chrome_152, chrome_153, chrome_154, chrome_155, chrome_156, chrome_157, chrome_158, chrome_159, firefox_133, firefox_147, firefox_156, safari_18, safari_26",
             name
         ))),
     }

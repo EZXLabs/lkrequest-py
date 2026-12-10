@@ -19,3 +19,7 @@ CLAUDE.md
 Makefile
 AGENTS.md
 uv.lock
+# Documentation site: build output and the pages generated during a build
+docs-site/_build/
+docs-site/api/
+docs-site/blocking.md

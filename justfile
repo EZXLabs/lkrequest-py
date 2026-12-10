@@ -52,7 +52,11 @@ verify-fingerprint:
     maturin develop --release
     {{python}} benchmarks/verify_fingerprint.py
 
+# Build the documentation site into docs-site/_build/html; warnings fail the build
+docs:
+    {{python}} -m sphinx -W --keep-going -b html -d docs-site/_build/doctrees docs-site docs-site/_build/html
+
 # Clean build artifacts
 clean:
     cargo clean
-    rm -rf dist/ build/ *.egg-info .pytest_cache __pycache__
+    rm -rf dist/ build/ *.egg-info .pytest_cache __pycache__ docs-site/_build

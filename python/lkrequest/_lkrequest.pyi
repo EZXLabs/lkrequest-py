@@ -746,6 +746,14 @@ class QuicProfile:
         over from Chrome 157 without being observed again.
         """
     @staticmethod
+    def chrome_159() -> QuicProfile:
+        """Chrome 159 QUIC fingerprint preset, identical to Chrome 158.
+
+        The capture confirmed its transport values, H3 SETTINGS and
+        navigation/favicon priority; timing, loss and resumption behaviour carry
+        over from Chrome 157 without being observed again.
+        """
+    @staticmethod
     def from_json(json_str: str) -> QuicProfile:
         """Build a QuicProfile from a JSON string."""
     def to_json(self) -> str:
@@ -2205,7 +2213,9 @@ class BlockingSession:
 # ---------------------------------------------------------------------------
 
 class Client:
-    """Async HTTP client holding shared TLS/HTTP2/TCP fingerprint and connection configuration; create sessions via ``session()``."""
+    """Async HTTP client holding shared TLS/HTTP2/HTTP3/TCP fingerprint
+    and connection configuration. Create sessions via ``session()``.
+    """
 
     def __init__(
         self,
@@ -2390,7 +2400,7 @@ class Client:
         ``trust_anchor_bindings`` negotiate Trust Anchor Identifiers
         (draft-ietf-tls-trust-anchor-ids): IDs of the roots a client accepts,
         which a ClientHello carries in extension ``0xca34``. Only the Chrome 152
-        to 158 profiles have that extension; a profile without it refuses
+        to 159 profiles have that extension; a profile without it refuses
         ``"trusted"`` and ``"once"``. ``"profile"``, the default, sends the IDs
         the TLS profile lists, in its order; ``"trusted"`` sends the sorted IDs
         of the roots this client trusts instead. ``trust_anchor_recovery="once"``
@@ -2408,52 +2418,55 @@ class Client:
         """
     @staticmethod
     def chrome_131() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_144() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_145() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_146() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_147() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_148() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_149() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_150() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_151() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_152() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_153() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_154() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_155() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_156() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_157() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_158() -> Client:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
+    @staticmethod
+    def chrome_159() -> Client:
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def firefox_133() -> Client:
         """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
@@ -2692,7 +2705,9 @@ class Client:
         """As ``get()``, for ``session().options(url, **kwargs)``."""
 
 class BlockingClient:
-    """Synchronous HTTP client holding shared TLS/HTTP2/TCP fingerprint and connection configuration; create sessions via ``session()``."""
+    """Synchronous HTTP client holding shared TLS/HTTP2/HTTP3/TCP fingerprint
+    and connection configuration. Create sessions via ``session()``.
+    """
 
     def __init__(
         self,
@@ -2869,7 +2884,7 @@ class BlockingClient:
         ``trust_anchor_bindings`` negotiate Trust Anchor Identifiers
         (draft-ietf-tls-trust-anchor-ids): IDs of the roots a client accepts,
         which a ClientHello carries in extension ``0xca34``. Only the Chrome 152
-        to 158 profiles have that extension; a profile without it refuses
+        to 159 profiles have that extension; a profile without it refuses
         ``"trusted"`` and ``"once"``. ``"profile"``, the default, sends the IDs
         the TLS profile lists, in its order; ``"trusted"`` sends the sorted IDs
         of the roots this client trusts instead. ``trust_anchor_recovery="once"``
@@ -2887,52 +2902,55 @@ class BlockingClient:
         """
     @staticmethod
     def chrome_131() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_144() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_145() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_146() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_147() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_148() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_149() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_150() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_151() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_152() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_153() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_154() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_155() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_156() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_157() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def chrome_158() -> BlockingClient:
-        """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
+    @staticmethod
+    def chrome_159() -> BlockingClient:
+        """Create a client with Chrome's TLS/HTTP2/TCP and optional HTTP3 fingerprints."""
     @staticmethod
     def firefox_133() -> BlockingClient:
         """Create a client preconfigured with this browser's TLS/HTTP2/TCP fingerprint."""
@@ -3469,6 +3487,9 @@ class TlsProfile:
     def chrome_158() -> TlsProfile:
         """Chrome 158: the capture kept Chrome 157's TLS shape, sorted trust-anchor IDs included; only the profile name differs."""
     @staticmethod
+    def chrome_159() -> TlsProfile:
+        """Chrome 159: the capture kept Chrome 158's TLS shape, sorted trust-anchor IDs included; only the profile name differs."""
+    @staticmethod
     def chrome_146_quic() -> TlsProfile:
         """Chrome 146 QUIC-TLS preset (the ClientHello sent inside QUIC), for ``Client(quic_fingerprint=...)``."""
     @staticmethod
@@ -3499,6 +3520,9 @@ class TlsProfile:
     def chrome_158_quic() -> TlsProfile:
         """Chrome 158 QUIC-TLS preset: Chrome 157's QUIC ClientHello, for ``Client(quic_fingerprint=...)``."""
     @staticmethod
+    def chrome_159_quic() -> TlsProfile:
+        """Chrome 159 QUIC-TLS preset: Chrome 158's QUIC ClientHello, for ``Client(quic_fingerprint=...)``."""
+    @staticmethod
     def firefox_133() -> TlsProfile:
         """TLS fingerprint preset for this browser version."""
     @staticmethod
@@ -3515,13 +3539,40 @@ class TlsProfile:
         """TLS fingerprint preset for this browser version."""
     @staticmethod
     def from_json(json_str: str) -> TlsProfile:
-        """Build a TlsProfile from a JSON string."""
+        """Build a TlsProfile from a JSON string.
+
+        JSON holding a strict ClientHello mirror template, as ``to_json()``
+        writes a ``TlsMirror``'s profile, raises ``ValueError``: a template
+        belongs to its capture and host, so prepare it with ``TlsMirror``.
+        """
     @staticmethod
     def from_json_file(path: str) -> TlsProfile:
-        """Build a TlsProfile from a JSON file path."""
+        """Build a TlsProfile from a JSON file path, refusing a mirror
+        template as ``from_json()`` does."""
     @staticmethod
     def from_client_hello(data: bytes, *, name: str = "captured") -> TlsProfile:
-        """Build a TlsProfile by parsing raw captured ClientHello bytes."""
+        """Build a TlsProfile from one captured ClientHello.
+
+        ``data`` is exactly one ClientHello: the bare handshake message, or
+        the complete TLS records it was sent in, one or several. A truncated
+        ClientHello, or bytes after one, raises ``ValueError``, so cut its
+        records out of a TCP payload first, as ``lkrequest.pcap`` does.
+        ``extract()`` builds the same profile and also says what one capture
+        cannot establish.
+        """
+    @staticmethod
+    def extract(data: bytes, *, name: str = "captured") -> TlsProfileExtraction:
+        """Take one captured ClientHello apart: an editable profile, the
+        fields it was built from and what one capture cannot establish.
+
+        ``data`` is what ``from_client_hello()`` takes, and the profile is the
+        one it builds, except that the Trust Anchor IDs extension holds the
+        IDs as a list, in their captured order, as a preset's does, where
+        ``from_client_hello()`` keeps the extension's bytes. Read
+        ``requires_review`` before reusing the profile: one ClientHello does
+        not show whether its extensions are shuffled per connection, how its
+        padding varies or whether its ECH is GREASE.
+        """
     def to_json(self) -> str:
         """Serialize this profile to a JSON string."""
     def to_dict(self) -> dict[str, Any]:
@@ -3536,6 +3587,93 @@ class TlsProfile:
     def signature_algorithms(self) -> list[int]: ...
     @property
     def alpn_protocols(self) -> list[str]: ...
+
+class TlsProfileExtraction:
+    """One captured ClientHello taken apart by ``TlsProfile.extract()``."""
+
+    @property
+    def profile(self) -> TlsProfile:
+        """The editable profile, a fresh copy on every access.
+
+        It sends the captured extensions in their captured order on every
+        connection, with the ``"generic"`` ClientHello style and the default
+        session resumption, since one capture establishes none of these;
+        ``requires_review`` lists them.
+        """
+    @property
+    def observed(self) -> dict[str, Any]:
+        """The ClientHello's fields as captured, GREASE values and extension
+        order included: ``protocol_version``, ``session_id_length``,
+        ``cipher_suites`` and ``compression_methods`` as ints, and
+        ``extensions`` as ``{"extension_type": int, "data": bytes}`` dicts.
+        """
+    @property
+    def requires_review(self) -> list[dict[str, str]]:
+        """What one capture cannot establish, as ``{"field": ..., "reason":
+        ...}`` dicts, each naming a profile field and why it needs review."""
+
+class TlsMirror:
+    """A captured ClientHello prepared to be sent again as it was, its key
+    shares aside, on new TCP connections to the host it was captured for.
+
+    ``data`` is one captured ClientHello, as ``TlsProfile.extract()`` takes
+    it, and ``hostname`` the host the client will connect to, which must be
+    the SNI in the capture. Pass ``profile`` to ``tls_profile=``: every
+    handshake then sends the captured bytes, ClientRandom, session ID, GREASE
+    values, padding and extension order included, except the public keys of
+    the key shares, which are generated afresh with private keys the TLS
+    engine keeps. Certificates are verified as usual. Every connection sends
+    the same ClientRandom and session ID, so a server can link them.
+
+    ``scope="initial_records"`` also keeps the captured TLS record headers
+    and fragmentation, and so needs ``data`` as records rather than a bare
+    handshake. ``client_hello_style`` names the TLS stack whose handshake
+    rules apply, as ``TlsProfile(tls_client_hello_style=...)`` does. A
+    capture with ECH needs ``confirmed_ech_grease=True``, to be given only
+    when other evidence shows that its ECH is GREASE, and an extension
+    lkrequest does not know needs its type in ``confirmed_static_extensions``.
+
+    Raises ``ValueError`` for a capture strict mirroring cannot send, such as
+    one offering a pre-shared key or early data, one with delegated
+    credentials or one whose SNI is not ``hostname``. A client given the
+    profile with ``trust_anchor_*`` options raises ``ValueError``, and fails
+    a request that would change the ClientHello: one to another host, one
+    over an ``http1_only`` session, whose ALPN differs from the capture's, or
+    one with ``randomize=`` or session resumption turned on. As
+    ``quic_fingerprint=`` it fails every HTTP/3 connection, and a server that
+    answers with a HelloRetryRequest fails the handshake.
+    """
+
+    def __init__(
+        self,
+        data: bytes,
+        hostname: str,
+        *,
+        name: str = "mirror",
+        scope: str = "client_hello",
+        client_hello_style: Optional[str] = None,
+        confirmed_ech_grease: bool = False,
+        confirmed_static_extensions: Optional[list[int]] = None,
+    ) -> None: ...
+    @property
+    def profile(self) -> TlsProfile:
+        """The profile that sends the capture, for ``tls_profile=``, a fresh
+        copy on every access."""
+    @property
+    def report(self) -> dict[str, Any]:
+        """What preparing the mirror established: ``requested_scope``,
+        ``source_has_records``, and ``allowed_changes``, the byte ranges a
+        handshake may change, as ``{"field", "offset", "length", "reason"}``
+        dicts whose offsets count from the start of the handshake message."""
+    def verify_outbound(self, data: bytes) -> dict[str, Any]:
+        """Check what a client sent on a connection against the capture.
+
+        Returns ``verified_scope``, ``changed_offsets``, the handshake offsets
+        whose bytes differ, and ``report``. Raises ``ValueError`` if the bytes
+        differ outside ``report["allowed_changes"]``, or, with
+        ``scope="initial_records"``, if their records differ from the
+        capture's or ``data`` is a bare handshake.
+        """
 
 class H2Setting:
     """A single HTTP/2 SETTINGS entry, keyed by string name or numeric id."""
@@ -3675,6 +3813,9 @@ class H2Profile:
     @staticmethod
     def chrome_158() -> H2Profile:
         """HTTP/2 fingerprint preset for this browser version (unchanged from Chrome 157)."""
+    @staticmethod
+    def chrome_159() -> H2Profile:
+        """HTTP/2 fingerprint preset for this browser version (unchanged from Chrome 158)."""
     @staticmethod
     def firefox_133() -> H2Profile:
         """HTTP/2 fingerprint preset for this browser version."""

@@ -1,13 +1,13 @@
 # lkrequest
 
-Python HTTP 客户端，支持 TLS/HTTP2/TCP 指纹控制。基于 Rust 高性能实现。
+Python HTTP 客户端，支持 TLS/HTTP2/HTTP3/TCP 指纹控制。基于 Rust 高性能实现。
 
 [English](https://github.com/EZXLabs/lkrequest-py/blob/main/README.md) | [简体中文](https://github.com/EZXLabs/lkrequest-py/blob/main/README-zh.md)
 
 ## 特性
 
-- **浏览器指纹模拟** — Chrome、Firefox、Safari 的 TLS/HTTP2/TCP 指纹预设
-- **自定义指纹** — 完全可编程的 `TlsProfile` / `H2Profile` / `TcpFingerprint`，支持 JSON 序列化
+- **浏览器指纹模拟** — Chrome、Firefox、Safari 的 TLS/HTTP2/HTTP3/TCP 指纹预设
+- **自定义指纹** — 完全可编程的 `TlsProfile` / `H2Profile` / `TcpFingerprint`，支持 JSON 序列化。开启 `quic-h3` 后还可配置 HTTP3 指纹
 - **指纹随机化** — `Client(randomize=Randomize.extension_order())` 按连接置换 TLS 扩展顺序（漂移 JA3、JA4 不变，仍是真实浏览器）；`client.randomize_fingerprint()` 生成唯一变体，降低关联风险
 - **客户端池** — `ClientPool` 在多个指纹之间自动轮换
 - **异步 & 同步 API** — 同时支持 `asyncio` 异步和传统同步调用
@@ -37,7 +37,7 @@ Python HTTP 客户端，支持 TLS/HTTP2/TCP 指纹控制。基于 Rust 高性�
 - **TLS close_notify** — `Client(require_close_notify=True)` 拒绝未收到 TLS close_notify 警报就被截断的响应体
 - **HTTP/1.1 头名大小写** — `Client(http1_title_case_headers=False)` 让 HTTP/1.1 头名使用小写（`content-type`），但保留大写首字母的 `Host`；默认仍为 Title-Case（`Content-Type`）。自动生成的头、普通请求、流式请求、预连接和 WebSocket 握手都适用。HTTP/2 与 HTTP/3 的头名始终是小写
 - **请求级协议覆盖** — `preferred_http_version` / `idempotency`（0-RTT 重放安全声明）
-- **QUIC / HTTP3** — 可选 feature（`maturin develop --features quic-h3`）：`session(http3_only=True / http3_with_fallback=True / broken_quic_policy=BrokenQuicPolicy.Resilient)`，QUIC 连接失败后源站留在 TCP 上多久也可以自己定：`broken_quic_policy=BrokenQuicConfig(initial_cooldown=2.0, max_cooldown=30.0)`；`Client(quic_fingerprint=..., quic_profile="chrome_150", disable_http3=True)`；独立的 Chrome 146/150/151/152/153/154/155/156/157/158 `QuicProfile` 预设（仅 feature 开启时可用）。QUIC 专用的 ClientHello 是另一份 TLS profile——手工构造客户端时请传 `quic_fingerprint="chrome_158"`（即 `Client.chrome_158()` 在 QUIC 里发的 `TlsProfile.chrome_158_quic()`）或一个 `TlsProfile`，否则 HTTP/3 会沿用主 TLS profile
+- **QUIC / HTTP3** — 可选 feature（`maturin develop --features quic-h3`）：`session(http3_only=True / http3_with_fallback=True / broken_quic_policy=BrokenQuicPolicy.Resilient)`，QUIC 连接失败后源站留在 TCP 上多久也可以自己定：`broken_quic_policy=BrokenQuicConfig(initial_cooldown=2.0, max_cooldown=30.0)`；`Client(quic_fingerprint=..., quic_profile="chrome_150", disable_http3=True)`；独立的 Chrome 146/150/151/152/153/154/155/156/157/158/159 `QuicProfile` 预设（仅 feature 开启时可用）。QUIC 专用的 ClientHello 是另一份 TLS profile——手工构造客户端时请传 `quic_fingerprint="chrome_158"`（即 `Client.chrome_158()` 在 QUIC 里发的 `TlsProfile.chrome_158_quic()`）或一个 `TlsProfile`，否则 HTTP/3 会沿用主 TLS profile
 - **HTTP/3 重试** — `session(h3_retry_mode=H3RetryMode.Chrome155ProtocolErrors)` 会像 Chrome 155 那样，在响应头到达之前对特定的 HTTP/3 协议错误最多重试两次。它会重放已缓冲的请求，**包括 POST**，也就是说服务器已经处理过的请求可能被再处理一次；用 `idempotency=Idempotency.NotIdempotent` 可以让单个请求退出。默认关闭（`H3RetryMode.Safe`）；非 `Safe` 的取值需要 `quic-h3` feature
 - **尝试上限** — `AttemptLimits(extra_http_attempts=..., connect_attempts=...)` 在客户端、会话或单个请求上限制一次请求的重试与恢复次数和新建连接数；`Response.attempt_summary` 说明每个请求做了什么
 - **MASQUE 代理（实验性）** — 可选 feature（`maturin develop --features masque`，隐含 `quic-h3`）：`session(proxy="masque://proxy:443", http3_only=True)` 把到目标的 QUIC 连接放进 RFC 9298 CONNECT-UDP 隧道；`Client(masque=MasqueConfig(...))` 配置到代理这一跳的信任，与 `verify` 相互独立；`HealthCheckConfig(tunnel_probe=True, masque=...)` 用真实隧道探测代理池中的 MASQUE 代理
@@ -594,7 +594,7 @@ print(len(pool))  # 4
 
 ### 自定义指纹
 
-完全可编程的 TLS、HTTP/2 和 TCP 指纹配置。
+完全可编程的 TLS、HTTP/2 和 TCP 指纹配置。开启 `quic-h3` 后还可配置 HTTP/3 指纹。
 
 ```python
 # 自定义 TLS Profile
@@ -665,6 +665,32 @@ client = lkrequest.Client(tls_profile="chrome_146",
 #   client = lkrequest.Client(tls_profile="chrome_146",
 #                             randomize=Randomize.recombine_layers(Layers.TLS | Layers.H2))
 ```
+
+### 从抓包的 ClientHello 构建 profile
+
+`TlsProfile.extract()` 用抓到的一个 ClientHello 构建可编辑的 profile。输入可以是裸的握手消息，也可以是承载它的完整 TLS 记录（一条或多条）。ClientHello 被截断、或者后面还跟着别的字节，都会抛 `ValueError`，所以要先从 TCP 载荷里截出它的记录。
+
+```python
+extraction = lkrequest.TlsProfile.extract(client_hello, name="captured")
+for note in extraction.requires_review:    # 单次抓包确定不了的项
+    print(note["field"], "-", note["reason"])
+extraction.observed["cipher_suites"]       # 抓包里的原始字段，含 GREASE
+client = lkrequest.Client(tls_profile=extraction.profile)
+```
+
+这个 profile 每次连接都按抓包里的顺序发送扩展，ClientHello 风格是 generic：单个 ClientHello 看不出浏览器是否打乱扩展顺序、padding 怎么变化、ECH 是不是 GREASE，`requires_review` 会列出每个依赖这类推测的字段。`TlsProfile.from_client_hello()` 构建的是同一个 profile，只是没有这些说明，并且把 Trust Anchor IDs 扩展保留为字节，而 `extract()` 会把 ID 解析成列表。`lkrequest.pcap.profiles_from_pcap(path)`（需要 `dpkt`）对抓包文件里的每个 ClientHello 各构建一个 profile，被 TCP 拆到多个分段里的也能找到；目前只读以太网帧、IPv4 的抓包。
+
+`TlsMirror` 在新的 TCP 连接上把抓到的 ClientHello 原样再发一次，只有 key share 的公钥是新生成的，目标主机必须是抓包时的那个：
+
+```python
+mirror = lkrequest.TlsMirror(client_hello, "example.com", scope="initial_records",
+                             confirmed_ech_grease=True, client_hello_style="chromium_boringssl")
+mirror.report["allowed_changes"]           # 每次握手会替换的 key share 字节区间
+client = lkrequest.Client(tls_profile=mirror.profile)
+mirror.verify_outbound(sent_bytes)         # 用线上实际发出的字节对照抓包
+```
+
+每个连接都发送抓包里的 ClientRandom 和 session ID，服务端能看出它们出自同一个模板。`scope="initial_records"` 还会保留记录头和分片方式。带 ECH 的抓包要传 `confirmed_ech_grease=True`，前提是确定它的 ECH 是 GREASE；带预共享密钥、早期数据或 delegated credentials（Firefox 预设会带）的抓包会抛 `ValueError`。客户端配了 `trust_anchor_*` 选项会抛 `ValueError`；会改变 ClientHello 的请求直接失败，不会改写它：请求别的主机、走 `http1_only` 的 session，或者开了 `randomize=`、会话恢复。HTTP/3 不支持。
 
 ### 指纹一致性验证
 
@@ -879,7 +905,7 @@ client = lkrequest.Client(ech_config=ech_bytes)              # ECH 支持
 
 ### 信任锚标识
 
-Chrome 152 及以后的版本会告诉服务端自己接受哪些根证书：把它们的 ID 放进 ClientHello 的 `trust_anchors` 扩展（`0xca34`，draft-ietf-tls-trust-anchor-ids），服务端据此挑一条终止于其中某个根证书的证书链。`Client.chrome_155()` 到 `Client.chrome_158()`（默认指纹也在其中）和对应版本的 Chrome 一样，按固定的排序顺序发出 28 个 ID；Chrome 152 到 154 的预设每次握手都会打乱顺序。三个客户端选项可以改变发什么、以及之后怎么做：
+Chrome 152 及以后的版本会告诉服务端自己接受哪些根证书：把它们的 ID 放进 ClientHello 的 `trust_anchors` 扩展（`0xca34`，draft-ietf-tls-trust-anchor-ids），服务端据此挑一条终止于其中某个根证书的证书链。`Client.chrome_155()` 到 `Client.chrome_159()`（默认指纹也在其中）和对应版本的 Chrome 一样，按固定的排序顺序发出 28 个 ID；Chrome 152 到 154 的预设每次握手都会打乱顺序。三个客户端选项可以改变发什么、以及之后怎么做：
 
 ```python
 root = open("private-root.der", "rb").read()
@@ -897,7 +923,7 @@ client = lkrequest.Client(
 - `trust_anchor_recovery`：设为 `"once"` 后，如果服务端列出了它能提供的 ID，随后证书链校验失败或服务端中止握手，客户端会再建一条连接，请求这些 ID 中第一个本客户端信任的。每个请求最多发生一次，被拒的那条连接上不发任何 HTTP 字节，并会关闭 0-RTT；需要开启 `verify`，不能与 `proxy_fallback_direct=True` 同用。默认是 `"disabled"`。
 - `trust_anchor_bindings`：为你自己的根证书提供 `{id: anchor_identity}`，ID 是你的 CA 分配的十六进制值，绑定到 `lkrequest.trust_anchor_identity(root_der)` 的结果。根证书本身仍需通过 `ca_cert*` 加载。
 
-这些 ID 不会改变信任哪些证书。只有带这个扩展的 profile（Chrome 152–158）接受 `"trusted"` 或 `"once"`，TLS 合成（`Randomize.recombine()` / `Randomize.full()`）也不能与它们同用；上游拒绝的设置会抛 `ValueError`。`diagnostics["trust_anchor"]` 记录新建连接请求了哪些 ID、服务端提供了哪些、由哪个根证书校验通过，以及恢复之后的首次尝试。
+这些 ID 不会改变信任哪些证书。只有带这个扩展的 profile（Chrome 152–159）接受 `"trusted"` 或 `"once"`，TLS 合成（`Randomize.recombine()` / `Randomize.full()`）也不能与它们同用；上游拒绝的设置会抛 `ValueError`。`diagnostics["trust_anchor"]` 记录新建连接请求了哪些 ID、服务端提供了哪些、由哪个根证书校验通过，以及恢复之后的首次尝试。
 
 ### DNS
 
@@ -1072,6 +1098,7 @@ except lkrequest.RequestError as e:
 | `Client.chrome_156()` | Chrome 156 | Chrome 156 | Chrome |
 | `Client.chrome_157()` | Chrome 157 | Chrome 157 | Chrome |
 | `Client.chrome_158()` | Chrome 158 | Chrome 158 | Chrome |
+| `Client.chrome_159()` | Chrome 159 | Chrome 159 | Chrome |
 | `Client.firefox_133()` | Firefox 133 | Firefox 133 | Firefox |
 | `Client.firefox_147()` | Firefox 147 | Firefox 147 | Firefox |
 | `Client.firefox_156()` | Firefox 156 | Firefox 156 | Firefox |
@@ -1216,6 +1243,8 @@ client = lkrequest.Client.from_preset_file("my_preset.json", tcp_fingerprint="ch
 | 类 | 说明 |
 |----|------|
 | `TlsProfile` | TLS 指纹配置，支持预设 / 自定义 / JSON 序列化 |
+| `TlsProfileExtraction` | `TlsProfile.extract()` 对抓包 ClientHello 的解析结果：可编辑的 profile、原始字段、需要复核的项 |
+| `TlsMirror` | 把抓到的 ClientHello 按字节原样重发（key share 除外）；`verify_outbound()` 校验实际发出的字节 |
 | `H2Profile` | HTTP/2 指纹配置（SETTINGS、窗口更新、伪头顺序、优先级、`initial_stream_id`） |
 | `TcpFingerprint` | TCP 指纹配置，支持 JA4T 格式 |
 | `ExtType` | TLS 扩展类型常量 |

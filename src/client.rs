@@ -62,7 +62,7 @@ fn resolve_h2_from_any(obj: &Bound<'_, PyAny>) -> PyResult<lkh2::profile::H2Prof
 /// Resolve a QUIC profile from a preset name (`"chrome"` / `"chrome_146"` /
 /// `"chrome_150"` / `"chrome_151"` / `"chrome_152"` / `"chrome_153"` /
 /// `"chrome_154"` / `"chrome_155"` / `"chrome_156"` / `"chrome_157"` /
-/// `"chrome_158"`) or a
+/// `"chrome_158"` / `"chrome_159"`) or a
 /// `QuicProfile` object. Requires the `quic-h3` feature; without it any value is
 /// rejected with a clear error.
 #[cfg(feature = "quic-h3")]
@@ -80,8 +80,9 @@ fn resolve_quic_from_any(obj: &Bound<'_, PyAny>) -> PyResult<lkrequest::QuicProf
             "chrome_156" => Ok(lkrequest::lkh3::chrome_156_quic()),
             "chrome_157" => Ok(lkrequest::lkh3::chrome_157_quic()),
             "chrome_158" => Ok(lkrequest::lkh3::chrome_158_quic()),
+            "chrome_159" => Ok(lkrequest::lkh3::chrome_159_quic()),
             _ => Err(pyo3::exceptions::PyValueError::new_err(format!(
-                "Unknown QUIC profile: '{}'. Available: chrome, chrome_146, chrome_150, chrome_151, chrome_152, chrome_153, chrome_154, chrome_155, chrome_156, chrome_157, chrome_158",
+                "Unknown QUIC profile: '{}'. Available: chrome, chrome_146, chrome_150, chrome_151, chrome_152, chrome_153, chrome_154, chrome_155, chrome_156, chrome_157, chrome_158, chrome_159",
                 s
             ))),
         }
@@ -1139,6 +1140,14 @@ impl PyClient {
     }
 
     #[staticmethod]
+    fn chrome_159() -> Self {
+        Self::from_preset(
+            lkrequest::preset::chrome_159(),
+            lkrequest::TcpFingerprint::chrome(),
+        )
+    }
+
+    #[staticmethod]
     fn firefox_133() -> Self {
         Self::from_preset(
             lkrequest::preset::firefox_133(),
@@ -1798,6 +1807,14 @@ impl PyBlockingClient {
     fn chrome_158() -> Self {
         Self::from_preset(
             lkrequest::preset::chrome_158(),
+            lkrequest::TcpFingerprint::chrome(),
+        )
+    }
+
+    #[staticmethod]
+    fn chrome_159() -> Self {
+        Self::from_preset(
+            lkrequest::preset::chrome_159(),
             lkrequest::TcpFingerprint::chrome(),
         )
     }

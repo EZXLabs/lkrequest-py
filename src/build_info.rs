@@ -54,7 +54,7 @@ const PRESETS: &[Preset] = presets! {
     "chrome": [
         chrome_131, chrome_144, chrome_145, chrome_146, chrome_147, chrome_148,
         chrome_149, chrome_150, chrome_151, chrome_152, chrome_153, chrome_154,
-        chrome_155, chrome_156, chrome_157, chrome_158,
+        chrome_155, chrome_156, chrome_157, chrome_158, chrome_159,
     ],
     "firefox": [firefox_133, firefox_147, firefox_156],
     "safari": [safari_18, safari_26],

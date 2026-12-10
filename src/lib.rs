@@ -3,7 +3,7 @@
 //! This crate wraps the sibling Rust `lkrequest` HTTP client (together with the
 //! `lktls`, `lkh2`, and `lkprofile` crates) and exposes it to Python as the
 //! native `_lkrequest` extension. It offers an async API (`Client` / `Session`)
-//! and a blocking API (`blocking.Client`), plus TLS/HTTP2/TCP fingerprint
+//! and a blocking API (`blocking.Client`), plus TLS/HTTP2/HTTP3/TCP fingerprint
 //! configuration, connection and proxy pools, websockets, streaming responses,
 //! multipart bodies, retries, middleware, and metrics.
 
@@ -15,6 +15,7 @@
 mod attempts;
 mod bridge;
 mod build_info;
+mod capture;
 mod client;
 mod client_pool;
 mod dns;
@@ -157,6 +158,8 @@ fn _lkrequest(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<fingerprint::PyEchMode>()?;
     m.add_class::<fingerprint::PyRandomizationConfig>()?;
     m.add_class::<fingerprint::PyTlsProfile>()?;
+    m.add_class::<capture::PyTlsProfileExtraction>()?;
+    m.add_class::<capture::PyTlsMirror>()?;
     m.add_class::<fingerprint::PyH2Setting>()?;
     m.add_class::<fingerprint::PyHeadersPriority>()?;
     m.add_class::<fingerprint::PyPriorityFrame>()?;

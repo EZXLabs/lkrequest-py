@@ -46,6 +46,22 @@ uv run pytest tests/ -v
 python -m pytest tests/ -v -k "not httpbin and not echo"
 ```
 
+## Building the documentation
+
+The documentation site lives in `docs-site/` and is built with Sphinx. Its API
+reference comes from the type stubs in `python/lkrequest/_lkrequest.pyi`, which
+Sphinx reads without importing the package, so the build needs no Rust
+toolchain. The guide pages include `README.md` between its `docs:guide-start`
+and `docs:guide-end` markers.
+
+```bash
+uv pip install --group docs   # or: pip install --group docs (pip 25.1+)
+just docs                     # warnings fail the build
+```
+
+Open `docs-site/_build/html/index.html` to read the result. The build fetches
+the Python standard library's inventory, so it needs network access.
+
 ## Before opening a pull request
 
 The CI lint gate is strict — please run these locally and make sure they pass:

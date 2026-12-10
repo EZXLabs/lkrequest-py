@@ -536,6 +536,7 @@ def test_h3_diagnostics_name_the_connection(h3_server_url):
         "chrome_156",
         "chrome_157",
         "chrome_158",
+        "chrome_159",
     ],
 )
 def test_h3_connection_survives_the_qpack_dynamic_table(h3_server_url, preset):

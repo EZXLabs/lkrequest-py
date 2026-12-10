@@ -1,7 +1,8 @@
 //! Wire-format fingerprint pyclasses: `TlsProfile`, `H2Profile`, and
 //! `TcpFingerprint` (plus their building blocks such as `ExtensionSpec`,
 //! `GreaseConfig`, `PaddingStrategy`, `EchMode`, and H2 settings/priority types) used to
-//! mimic real browser TLS/HTTP2/TCP behaviour.
+//! mimic real browser TLS/HTTP2/TCP behaviour. QUIC/HTTP3 fingerprint bindings
+//! live in `crate::quic`.
 
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -32,7 +33,7 @@ fn str_to_tls_version(s: &str) -> PyResult<TlsVersion> {
 }
 
 /// `tls_client_hello_style=`, by the name `to_dict()` gives it.
-fn str_to_hello_style(s: &str) -> PyResult<TlsClientHelloStyle> {
+pub(crate) fn str_to_hello_style(s: &str) -> PyResult<TlsClientHelloStyle> {
     match s {
         "generic" => Ok(TlsClientHelloStyle::Generic),
         "chromium_boringssl" => Ok(TlsClientHelloStyle::ChromiumBoringssl),
@@ -467,6 +468,21 @@ pub struct PyTlsProfile {
     pub(crate) inner: TlsProfile,
 }
 
+impl PyTlsProfile {
+    /// A profile loaded from JSON, unless it holds a strict ClientHello mirror
+    /// template: that belongs to one capture and host, so it comes from
+    /// `TlsMirror`, as upstream's C API keeps it out of its JSON setter too.
+    fn editable(profile: TlsProfile) -> PyResult<Self> {
+        if profile.client_hello_mirror.is_some() {
+            return Err(pyo3::exceptions::PyValueError::new_err(
+                "TLS profile JSON holds a strict ClientHello mirror template; \
+                 prepare mirrors with TlsMirror",
+            ));
+        }
+        Ok(PyTlsProfile { inner: profile })
+    }
+}
+
 #[pymethods]
 impl PyTlsProfile {
     #[new]
@@ -565,6 +581,7 @@ impl PyTlsProfile {
                 .unwrap_or_default(),
             ech: ech.map(|mode| mode.inner),
             ech_outer_extensions,
+            client_hello_mirror: None,
         };
         Ok(PyTlsProfile { inner: profile })
     }
@@ -683,6 +700,14 @@ impl PyTlsProfile {
             inner: lktls::profile::presets::chrome_158(),
         }
     }
+    /// Chrome 159: the Chrome 159.0.8154.59 capture kept Chrome 158's TLS shape,
+    /// sorted trust-anchor IDs included; only the profile name differs.
+    #[staticmethod]
+    fn chrome_159() -> Self {
+        PyTlsProfile {
+            inner: lktls::profile::presets::chrome_159(),
+        }
+    }
     /// Chrome 146 QUIC-TLS profile: the ClientHello Chrome sends *inside* QUIC,
     /// which differs from the TCP profile of the same version. Pass it to
     /// `Client(quic_fingerprint=...)`; HTTP/3 otherwise reuses the main TLS profile.
@@ -762,6 +787,14 @@ impl PyTlsProfile {
             inner: lktls::profile::presets::chrome_158_quic(),
         }
     }
+    /// Chrome 159 QUIC-TLS profile: derived from the Chrome 159 TLS profile the
+    /// way Chrome 158's is, so it matches Chrome 158's QUIC ClientHello.
+    #[staticmethod]
+    fn chrome_159_quic() -> Self {
+        PyTlsProfile {
+            inner: lktls::profile::presets::chrome_159_quic(),
+        }
+    }
     #[staticmethod]
     fn firefox_133() -> Self {
         PyTlsProfile {
@@ -806,7 +839,7 @@ impl PyTlsProfile {
                 e
             ))
         })?;
-        Ok(PyTlsProfile { inner: profile })
+        Self::editable(profile)
     }
 
     // ---- lkprofile integration ----
@@ -821,6 +854,15 @@ impl PyTlsProfile {
         Ok(PyTlsProfile { inner: profile })
     }
 
+    /// Take one captured ClientHello apart: an editable profile, the fields it
+    /// was built from and what one capture cannot establish. Unlike
+    /// `from_client_hello`, Trust Anchor IDs become an ID list, as a preset's are.
+    #[staticmethod]
+    #[pyo3(signature = (data, *, name="captured"))]
+    fn extract(data: &[u8], name: &str) -> PyResult<crate::capture::PyTlsProfileExtraction> {
+        crate::capture::PyTlsProfileExtraction::extract(name, data)
+    }
+
     #[staticmethod]
     fn from_json_file(path: &str) -> PyResult<Self> {
         let profile = lktls::profile::loader::from_json_file(path).map_err(|e| {
@@ -829,7 +871,7 @@ impl PyTlsProfile {
                 path, e
             ))
         })?;
-        Ok(PyTlsProfile { inner: profile })
+        Self::editable(profile)
     }
 
     fn to_json(&self) -> PyResult<String> {
@@ -1364,6 +1406,13 @@ impl PyH2Profile {
     fn chrome_158() -> Self {
         PyH2Profile {
             inner: lkh2::profile::chrome_158_h2(),
+        }
+    }
+    /// Chrome 159 H2 profile: unchanged from Chrome 158.
+    #[staticmethod]
+    fn chrome_159() -> Self {
+        PyH2Profile {
+            inner: lkh2::profile::chrome_159_h2(),
         }
     }
     #[staticmethod]

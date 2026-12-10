@@ -1,5 +1,5 @@
 """
-lkrequest - Python HTTP client with TLS/HTTP2/TCP fingerprint control.
+lkrequest - Python HTTP client with TLS/HTTP2/HTTP3/TCP fingerprint control.
 
 Powered by Rust for high performance and accurate browser fingerprinting.
 """
@@ -83,6 +83,8 @@ from lkrequest._lkrequest import (
     EchMode,
     RandomizationConfig,
     TlsProfile,
+    TlsProfileExtraction,
+    TlsMirror,
     H2Setting,
     HeadersPriority,
     PriorityFrame,
@@ -224,6 +226,8 @@ __all__ = [
     "EchMode",
     "RandomizationConfig",
     "TlsProfile",
+    "TlsProfileExtraction",
+    "TlsMirror",
     "H2Setting",
     "HeadersPriority",
     "PriorityFrame",
@@ -261,7 +265,13 @@ __all__ = [
 # - QuicProfile requires the `quic-h3` build feature
 # - MasqueConfig requires the `masque` build feature
 # - Layers / NegotiabilityFloor require the `synthetic-fp` build feature
-for _optional_name in ("QuicProfile", "MasqueConfig", "Layers", "NegotiabilityFloor"):
-    if _optional_name in globals():
-        __all__.append(_optional_name)
-del _optional_name
+# Each name is spelled out because type checkers only follow `__all__.append()`
+# with a literal; a loop would hide these names from `*` imports under mypy.
+if "QuicProfile" in globals():
+    __all__.append("QuicProfile")
+if "MasqueConfig" in globals():
+    __all__.append("MasqueConfig")
+if "Layers" in globals():
+    __all__.append("Layers")
+if "NegotiabilityFloor" in globals():
+    __all__.append("NegotiabilityFloor")

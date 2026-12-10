@@ -18,6 +18,7 @@ from pathlib import Path
 import lkrequest._lkrequest as native
 
 STUB_PATH = Path(native.__file__).with_name("_lkrequest.pyi")
+INIT_PATH = STUB_PATH.with_name("__init__.py")
 
 # Most dunders are pyo3 machinery the stub does not (and need not) declare. Only
 # the protocol dunders the stubs actually spell out are worth checking; the rest
@@ -123,3 +124,46 @@ def test_class_members_declared_in_stub():
         "Public members exist in the compiled module but are missing from "
         f"_lkrequest.pyi: {problems}"
     )
+
+
+def test_package_ships_py_typed_marker() -> None:
+    """The PEP 561 marker must be installed with the stub.
+
+    Without it, type checkers treat the installed package as untyped. CI runs
+    the tests against the built wheel, so this checks what users install.
+    """
+    assert STUB_PATH.with_name("py.typed").is_file(), (
+        "py.typed is missing from the installed package"
+    )
+
+
+def test_feature_gated_exports_reach_all_by_literal() -> None:
+    """Each feature-gated class must be appended to ``__all__`` by name.
+
+    ``__init__.py`` imports these classes in ``try`` blocks, as a reduced-feature
+    build lacks them. Type checkers only follow ``__all__.append()`` with a
+    literal, so a name appended any other way, such as from a loop, is missing
+    from ``from lkrequest import *`` under mypy.
+    """
+    tree = ast.parse(INIT_PATH.read_text(encoding="utf-8"))
+    gated = {
+        alias.asname or alias.name
+        for node in tree.body
+        if isinstance(node, ast.Try)
+        for stmt in node.body
+        if isinstance(stmt, ast.ImportFrom)
+        for alias in stmt.names
+    }
+    appended = {
+        node.args[0].value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and (node.func.value.id, node.func.attr) == ("__all__", "append")
+        and node.args
+        and isinstance(node.args[0], ast.Constant)
+    }
+    assert gated, "found no feature-gated imports in lkrequest/__init__.py"
+    missing = sorted(gated - appended)
+    assert not missing, f"not appended to __all__ by a literal name: {missing}"
